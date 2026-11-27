@@ -21,7 +21,7 @@ struct Route {
     bool found = false;
 };
 
-// Stores the results of one execution of Dijkstra.
+// Stores search weights and predecessors for reconstructing routes.
 struct SearchResult {
     std::unordered_map<std::string, double> weights;
     std::unordered_map<std::string, std::string> previous;

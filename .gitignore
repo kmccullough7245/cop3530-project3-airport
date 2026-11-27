@@ -71,9 +71,6 @@ Testing/
 airport_test
 airport_planner
 a.out
-*.exe
-*.out
-*.o
 
 # Operating system files
 .DS_Store
