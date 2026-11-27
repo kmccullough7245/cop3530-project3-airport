@@ -53,19 +53,6 @@ int Graph::getEdgeCount() const {
     return count;
 }
 
-void Graph::printGraph() const {
-    for (const auto& entry : adjacencyList) {
-        std::cout << entry.first << ":\n";
-
-        for (const Edge& edge : entry.second) {
-            std::cout << "  -> " << edge.destination
-                      << " | Distance: " << edge.distance
-                      << " | Cost: $" << edge.cost << "\n";
-        }
-    }
-}
-
-
 bool Graph::loadFromCSV(const std::string& filename) {
     std::ifstream file(filename);
 
@@ -183,10 +170,10 @@ void Graph::printConnectivity() const {
     }
 }
 
-DijkstraResult Graph::dijkstra(const std::string& origin,
+SearchResult Graph::dijkstra(const std::string& origin,
                                bool byCost) const {
 
-    DijkstraResult result;
+    SearchResult result;
 
     // Initially, every airport is considered unreachable.
     for (const auto& entry : airports) {
@@ -248,7 +235,7 @@ DijkstraResult Graph::dijkstra(const std::string& origin,
 Route Graph::reconstructRoute(
     const std::string& origin,
     const std::string& destination,
-    const DijkstraResult& result) const {
+    const SearchResult& result) const {
 
     Route route;
 
@@ -297,7 +284,7 @@ Route Graph::findOptimalRoute(
         return Route();
     }
 
-    DijkstraResult result = dijkstra(origin, byCost);
+    SearchResult result = dijkstra(origin, byCost);
 
     return reconstructRoute(origin, destination, result);
 }
@@ -325,7 +312,10 @@ void Graph::printRoute(const Route& route) const {
               << route.totalDistance << " miles\n";
 
     std::cout << "Total Cost: $"
-              << route.totalCost << "\n";
+          << std::fixed << std::setprecision(2)
+          << route.totalCost
+          << std::defaultfloat << std::setprecision(6)
+          << "\n";
 }
 
 Route Graph::findFewestStops(
@@ -343,7 +333,7 @@ Route Graph::findFewestStops(
         return Route();
     }
 
-    DijkstraResult result;
+    SearchResult result;
 
     std::queue<std::string> q;
     std::unordered_set<std::string> visited;
@@ -389,3 +379,62 @@ Route Graph::findFewestStops(
     return Route();
 }
 
+void Graph::printRoutesToState(
+    const std::string& origin,
+    const std::string& state) const {
+
+    if (!hasAirport(origin)) {
+        std::cout << "Invalid airport code.\n";
+        return;
+    }
+
+    // Run Dijkstra once to find all shortest distances.
+    SearchResult result = dijkstra(origin, false);
+
+    std::vector<std::string> destinations;
+
+    // Identify reachable airports in the requested state.
+    for (const auto& entry : airports) {
+
+        const std::string& code = entry.first;
+        const Airport& airport = entry.second;
+
+        // Exclude the origin and airports outside the state.
+        if (code == origin || airport.getState() != state) {
+            continue;
+        }
+
+        // Exclude unreachable airports.
+        if (result.weights.at(code) ==
+            std::numeric_limits<double>::infinity()) {
+            continue;
+        }
+
+        destinations.push_back(code);
+    }
+
+    if (destinations.empty()) {
+        std::cout << "No reachable airports in "
+                  << state << ".\n";
+        return;
+    }
+
+    // Sort destinations alphabetically for consistent output.
+    std::sort(destinations.begin(), destinations.end());
+
+    std::cout << "Shortest routes from " << origin
+              << " to airports in " << state << ":\n\n";
+
+    // Reuse the results from the single Dijkstra execution.
+    for (const std::string& destination : destinations) {
+
+        std::cout << "Destination: " << destination << "\n";
+
+        Route route =
+            reconstructRoute(origin, destination, result);
+
+        printRoute(route);
+
+        std::cout << "------------------------------\n";
+    }
+}
