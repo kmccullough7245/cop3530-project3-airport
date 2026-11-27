@@ -13,10 +13,29 @@ struct Edge {
     double cost;
 };
 
+// Stores the information needed to reconstruct a route.
+struct Route {
+    std::vector<std::string> path;
+    double totalDistance = 0;
+    double totalCost = 0;
+    bool found = false;
+};
+
+// Stores the results of one execution of Dijkstra.
+struct DijkstraResult {
+    std::unordered_map<std::string, double> weights;
+    std::unordered_map<std::string, std::string> previous;
+    std::unordered_map<std::string, Edge> previousEdge;
+};
+
+
 class Graph {
 private:
     std::unordered_map<std::string, Airport> airports;
     std::unordered_map<std::string, std::vector<Edge>> adjacencyList;
+    DijkstraResult dijkstra(const std::string& origin, bool byCost) const;
+
+    Route reconstructRoute(const std::string& origin, const std::string& destination, const DijkstraResult& result) const;
 
 public:
     void addAirport(const std::string& code,
@@ -36,6 +55,13 @@ public:
     void printGraph() const;
 
     bool loadFromCSV(const std::string& filename);
+
+    void printConnectivity() const;
+
+    Route findOptimalRoute(const std::string& origin, const std::string& destination, bool byCost) const;
+    void printRoute(const Route& route) const;
+
+    Route findFewestStops(const std::string& origin, const std::string& destination) const;
 };
 
 #endif
